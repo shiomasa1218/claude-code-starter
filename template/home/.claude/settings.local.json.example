@@ -1,0 +1,7 @@
+{
+  "_comment": "DO NOT commit this file. ANTHROPIC_API_KEY should be set via environment variable, not stored here in plaintext. This file is for machine-local permission overrides only.",
+  "permissions": {
+    "allow": [],
+    "deny": []
+  }
+}

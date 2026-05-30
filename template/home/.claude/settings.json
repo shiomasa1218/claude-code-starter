@@ -1,0 +1,75 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Write({{CLAUDE_DIR}}/**)",
+      "Edit({{CLAUDE_DIR}}/**)",
+      "Write({{VAULT_PATH}}/**)",
+      "Edit({{VAULT_PATH}}/**)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(ls *)",
+      "Bash({{PYTHON_RUNNER}} *)",
+      "Bash(uv add *)"
+    ],
+    "defaultMode": "{{DEFAULT_MODE}}"
+  },
+  "model": "{{CLAUDE_MODEL}}",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '=== 進行中タスク ===' && ls '{{VAULT_PATH}}/Tasks/' 2>/dev/null && echo '=== 最近の変更 ===' && cd '{{VAULT_PATH}}' && git log --oneline -5 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "このセッションで確定した重要な決定事項・設計判断があれば、Tasks配下の適切なmdファイルに保存してください。特に変更したファイルパスと理由をProcess/decisionsに記録してください。"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FILE=$(jq -r '.tool_input.file_path // empty'); [ -z \"$FILE\" ] && exit 0; echo \"$FILE\" | grep -q 'CLAUDE\\.md' && cp \"$FILE\" '{{CLAUDE_DIR}}/CLAUDE.md' && echo '{\"systemMessage\": \"CLAUDE.md を ~/.claude/CLAUDE.md に自動同期しました\"}' || true",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "FILE=$(jq -r '.tool_input.file_path // empty'); [ -z \"$FILE\" ] && exit 0; echo \"$FILE\" | grep -q '/Inbox/' && echo \"[$(date '+%Y-%m-%d %H:%M:%S')] Inbox追加: $FILE\" >> '{{VAULT_PATH}}/.claude/inbox-log.txt' || true",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "FILE=$(jq -r '.tool_input.file_path // empty'); [ -z \"$FILE\" ] && exit 0; echo \"$FILE\" | grep -q '/memory/' && echo \"$FILE\" | grep -qv 'MEMORY\\.md' && echo '{\"systemMessage\": \"memory/ にファイルを書きました。MEMORY.md のインデックスも更新しましたか？\"}' || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "language": "{{LANGUAGE}}",
+  "voice": {
+    "enabled": {{ENABLE_VOICE}},
+    "mode": "tap"
+  },
+  "theme": "dark-daltonized",
+  "remoteControlAtStartup": false
+}

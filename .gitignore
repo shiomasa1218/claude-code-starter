@@ -1,0 +1,17 @@
+# Local config (contains personal paths)
+config.sh
+config.psd1
+
+# Backup snapshots produced by setup.ps1 / setup.sh
+*.backup-*
+*.rejected-*
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+*.bak.*
+
+# Test artifacts
+.test-out/
